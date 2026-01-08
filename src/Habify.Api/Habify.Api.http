@@ -1,0 +1,6 @@
+@Habify.Api_HostAddress = http://localhost:5286
+
+GET {{Habify.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
