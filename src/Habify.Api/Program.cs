@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Habify.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,10 +10,11 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// PostgreSQL DbContext
-// builder.Services.AddDbContext<AppDbContext>(options =>
-//     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
-// );
+// PostgreSQL DbContext, and register the DbContext
+builder.Services.AddDbContext<HabifyDbContext>(options =>
+//telling it to use PostgreSQL and the connection string from appsettings.json
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+);
 
 // CORS (useful for bonus frontend later)
 // builder.Services.AddCors(options =>
