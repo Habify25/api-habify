@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Habify.Api.Data;
+using Habify.Api.Repositories.Interfaces;
+using Habify.Api.Repositories.Implementations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,7 +28,9 @@ builder.Services.AddDbContext<HabifyDbContext>(options =>
 // });
 
 //Repositories
-// builder.Services.AddScoped<IRepository<Habitat>, HabitatRepository>();
+builder.Services.AddScoped<IHabitRepository, HabitRepository>();
+builder.Services.AddScoped<ICheckinRepository, CheckinRepository>();
+builder.Services.AddScoped<IGroupRepository, GroupRepository>();
 
 var app = builder.Build();
 
