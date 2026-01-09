@@ -9,5 +9,8 @@ namespace Habify.Api.Repositories.Interfaces
         Task AddAsync(Habit habit);
         Task UpdateAsync(Habit habit);
         Task DeleteAsync(int id);
+
+        // Day 4: Dashboard query
+        Task<IEnumerable<Habit>> GetTodayHabitsAsync(string userId, DateOnly today);
     }
 }

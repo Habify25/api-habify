@@ -30,6 +30,12 @@ namespace Habify.Api.Data
                 .WithMany(g => g.Members)
                 .HasForeignKey(x => x.GroupId);
 
+            // Explicit Habit → DailyCheckins relationship
+            modelBuilder.Entity<DailyCheckin>()
+                .HasOne(dc => dc.Habit)
+                .WithMany(h => h.DailyCheckins)
+                .HasForeignKey(dc => dc.HabitId);
+
             // One check-in per habit per day
             modelBuilder.Entity<DailyCheckin>()
                 .HasIndex(x => new { x.HabitId, x.Date })
@@ -46,10 +52,31 @@ namespace Habify.Api.Data
                 .HasMaxLength(100)
                 .IsRequired();
 
+            modelBuilder.Entity<Habit>()
+                .Property(h => h.Category)
+                .HasMaxLength(50);
+
+            modelBuilder.Entity<Habit>()
+                .Property(h => h.FrequencyType)
+                .HasMaxLength(20);
+
             modelBuilder.Entity<Group>()
                 .Property(g => g.Name)
                 .HasMaxLength(100)
                 .IsRequired();
+
+            modelBuilder.Entity<Group>()
+                .Property(g => g.InviteCode)
+                .HasMaxLength(10)
+                .IsRequired();
+
+            modelBuilder.Entity<DailyCheckin>()
+                .Property(dc => dc.Notes)
+                .HasMaxLength(500);
+
+            modelBuilder.Entity<DailyCheckin>()
+                .Property(dc => dc.PhotoPath)
+                .HasMaxLength(255);
 
             // Optional: enforce uniqueness on habit name per user
             modelBuilder.Entity<Habit>()
