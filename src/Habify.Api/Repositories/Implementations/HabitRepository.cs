@@ -49,5 +49,13 @@ namespace Habify.Api.Repositories.Implementations
                 await _context.SaveChangesAsync();
             }
         }
+
+        public async Task<IEnumerable<Habit>> GetTodayHabitsAsync(string userId, DateOnly today)
+        {
+            return await _context.Habits
+                .Where(h => h.UserId == userId && h.IsActive)
+                .Include(h => h.DailyCheckins.Where(dc => dc.Date == today))
+                .ToListAsync();
+        }
     }
 }

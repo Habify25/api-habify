@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace DHabify.Api.Dtos.DailyCheckins;
 
 //Which habit?
@@ -8,11 +10,18 @@ namespace DHabify.Api.Dtos.DailyCheckins;
 
 public class DailyCheckinCreateDto
 {
+    [Required(ErrorMessage = "HabitId is required")]
     public int HabitId { get; set; } //so like which habit is being checked in for
+   
     // Core completion data
-    public DateOnly Date { get; set; }              // one per day per habit
+    [Required(ErrorMessage = "Date is required")]
+    public DateOnly Date { get; set; } // one per day per habit
+   
     public bool Completed { get; set; } = true;
+    
+    [StringLength(500, ErrorMessage = "Notes cannot exceed 500 characters")]
     public string? Notes { get; set; }
+
     // Optional photo proof
     public string? PhotoPath { get; set; } //why is this string?
     //this should be modified
