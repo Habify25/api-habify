@@ -2,6 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Habify.Api.Data;
 using Habify.Api.Repositories.Interfaces;
 using Habify.Api.Repositories.Implementations;
+using Habify.Api.Services.Interfaces;
+using Habify.Api.Services;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,11 +30,18 @@ builder.Services.AddDbContext<HabifyDbContext>(options =>
 //               .AllowAnyHeader());
 // });
 
+// Dependency Injection
 //Repositories
 builder.Services.AddScoped<IHabitRepository, HabitRepository>();
 builder.Services.AddScoped<ICheckinRepository, CheckinRepository>();
 builder.Services.AddScoped<IGroupRepository, GroupRepository>();
+//Dont't we need a UserRepository?
 
+// Services 
+builder.Services.AddScoped<IHabitService, HabitService>();
+builder.Services.AddScoped<ICheckinService, CheckinService>();
+builder.Services.AddScoped<IGroupService, GroupService>();
+builder.Services.AddScoped<IUserGroupService, UserGroupService>(); //this will be needed later when we have auth 
 var app = builder.Build();
 
 // Middleware
