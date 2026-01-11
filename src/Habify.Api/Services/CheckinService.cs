@@ -121,39 +121,57 @@ namespace Habify.Api.Services
         // Stats for a habit
         public async Task<HabitStatsDto?> GetHabitStatsAsync(int habitId)
         {
-            // Ownership check
+            // 1) Ownership check
             var habit = await _habitRepository.GetByIdForUserAsync(habitId, TempUserId);
             if (habit == null) return null;
 
+            // 2) Load all checkins for habit
             var checkins = await _checkinRepository.GetByHabitAsync(habitId);
 
-            var completed = checkins
+            var completedDates = checkins
                 .Where(c => c.Completed)
-                .OrderBy(c => c.Date)
+                .Select(c => c.Date)
+                .Distinct()
+                .OrderBy(d => d)
                 .ToList();
 
-            int totalCompletions = completed.Count;
+            int totalCompleted = completedDates.Count;
 
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            int completedThisMonth = completedDates.Count(d => d.Year == today.Year && d.Month == today.Month);
+
+            // 3) Longest streak (scan forward)
             int longestStreak = 0;
             int streak = 0;
             DateOnly? prev = null;
 
-            foreach (var dc in completed)
+            foreach (var d in completedDates)
             {
-                if (prev == null || dc.Date == prev.Value.AddDays(1))
+                if (prev == null || d == prev.Value.AddDays(1))
                     streak++;
                 else
                     streak = 1;
 
                 longestStreak = Math.Max(longestStreak, streak);
-                prev = dc.Date;
+                prev = d;
             }
 
-            int currentStreak = streak;
+            // 4) Current streak (must end today)
+            // Use a HashSet for O(1) lookup
+            var completedSet = completedDates.ToHashSet();
+            int currentStreak = 0;
+
+            var cursor = today;
+            while (completedSet.Contains(cursor))
+            {
+                currentStreak++;
+                cursor = cursor.AddDays(-1);
+            }
 
             return new HabitStatsDto
             {
-                TotalCompletions = totalCompletions,
+                TotalCompleted = totalCompleted,
+                CompletedThisMonth = completedThisMonth,
                 CurrentStreak = currentStreak,
                 LongestStreak = longestStreak
             };
@@ -174,6 +192,7 @@ namespace Habify.Api.Services
             if (file == null || file.Length == 0) return null;
 
             // Basic file type allow-list 
+
             var allowedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             { ".jpg", ".jpeg", ".png", ".webp" };
 
