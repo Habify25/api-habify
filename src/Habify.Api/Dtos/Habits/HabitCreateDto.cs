@@ -13,6 +13,8 @@ public class HabitCreateDto
     public string? Category { get; set; }          // optional, good for organizing habits, like fitness, productivity, etc
 
     [StringLength(20, ErrorMessage = "Frequency type cannot exceed 20 characters")]
+    //can this be an enum? its better for the user to choose from a set of options, but for now we keep it simple
+    //now it can write random things
     public string? FrequencyType { get; set; }     // optional, but good for tracking
 
     [Range(1, int.MaxValue, ErrorMessage = "Target value must be a positive integer")]

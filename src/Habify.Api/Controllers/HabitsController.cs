@@ -29,6 +29,19 @@ namespace Habify.Api.Controllers
             return Ok(habits); // 200 OK
         }
 
+        //should we add filtering here? or it isnts needed
+        //         // GET: api/v1/habits?active=true&search=water&category=fitness
+        // [HttpGet]
+        // public async Task<ActionResult<IEnumerable<HabitResponseDto>>> GetHabits(
+        //     [FromQuery] bool? active,
+        //     [FromQuery] string? search,
+        //     [FromQuery] string? category
+        // )
+        // {
+        //     var habits = await _habitService.GetAllAsync(active, search, category);
+        //     return Ok(habits);
+        // }
+
         // GET: api/v1/habits/{id}
         //ex. api/v1/habits/123
         [HttpGet("{id:int}")]
@@ -60,6 +73,7 @@ namespace Habify.Api.Controllers
 
         // PUT: api/v1/habits/{id}
         //this is for updating, we might do patch, so we dont have to send all data, just the fields we want to update
+        //[HttpPatch("{id:int}")] --> consult on this later, for now we do put
         [HttpPut("{id:int}")]
         public async Task<ActionResult<HabitResponseDto>> UpdateHabit(
             int id,
@@ -72,6 +86,29 @@ namespace Habify.Api.Controllers
 
             return Ok(updated); // 200 OK
         }
+
+        // PATCH: api/v1/habits/{id}/pause
+        [HttpPatch("{id:int}/pause")]
+        public async Task<ActionResult<HabitResponseDto>> PauseHabit(int id)
+        {
+            var dto = new HabitUpdateDto { IsActive = false };
+            var updated = await _habitService.UpdateAsync(id, dto);
+            if (updated == null) 
+                return NotFound();
+
+            return Ok(updated);
+        }
+
+        // PATCH: api/v1/habits/{id}/resume
+        [HttpPatch("{id:int}/resume")]
+        public async Task<ActionResult<HabitResponseDto>> ResumeHabit(int id)
+        {
+            var dto = new HabitUpdateDto { IsActive = true };
+            var updated = await _habitService.UpdateAsync(id, dto);
+            if (updated == null) return NotFound();
+            return Ok(updated);
+        }
+
 
         // DELETE: api/v1/habits/{id}
         [HttpDelete("{id:int}")]
