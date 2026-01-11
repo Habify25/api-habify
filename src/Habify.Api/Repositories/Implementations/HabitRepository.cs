@@ -28,6 +28,7 @@ namespace Habify.Api.Repositories.Implementations
                 .ToListAsync();
         }
 
+        //adding a new habit to the database
         public async Task AddAsync(Habit habit)
         {
             _context.Habits.Add(habit);
@@ -56,6 +57,17 @@ namespace Habify.Api.Repositories.Implementations
                 .Where(h => h.UserId == userId && h.IsActive)
                 .Include(h => h.DailyCheckins.Where(dc => dc.Date == today))
                 .ToListAsync();
+        }
+
+        //only return the habit if it belongs to the user
+        public async Task<Habit?> GetByIdForUserAsync(int id, string userId)
+        {
+            return await _context.Habits
+                .Include(h => h.DailyCheckins)
+                .FirstOrDefaultAsync(h =>
+                    h.HabitId == id &&
+                    h.UserId == userId
+                );
         }
     }
 }

@@ -21,7 +21,7 @@ builder.Services.AddDbContext<HabifyDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
 );
 
-// CORS (useful for bonus frontend later)
+// CORS (useful for bonus frontend later), if we want to all api from frontend
 // builder.Services.AddCors(options =>
 // {
 //     options.AddPolicy("AllowAll", policy =>
@@ -42,14 +42,27 @@ builder.Services.AddScoped<IHabitService, HabitService>();
 builder.Services.AddScoped<ICheckinService, CheckinService>();
 builder.Services.AddScoped<IGroupService, GroupService>();
 builder.Services.AddScoped<IUserGroupService, UserGroupService>(); //this will be needed later when we have auth 
+
+
+
 var app = builder.Build();
 
 // Middleware
+// /ASP.NET Core uses wwwroot as the public static files folder. Anything inside it can be accessed via HTTP
+var uploadsPath = Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "uploads"); 
+//combine to make wwwroot/uploads, ensuring it can be accessed from macos and windows, we never hardcode slashes
+//Creates the folder if it doesn’t exist
+Directory.CreateDirectory(uploadsPath);
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+// Serve files from wwwroot (so /uploads/... is accessible)
+app.UseHttpsRedirection();
+app.UseStaticFiles();
 
 // Auth comes later (JWT), but keep this here
 app.UseAuthorization();

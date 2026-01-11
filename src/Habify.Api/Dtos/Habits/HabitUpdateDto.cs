@@ -6,7 +6,7 @@ namespace Habify.Api.Dtos.Habits;
 public class HabitUpdateDto
 {
     [StringLength(100, ErrorMessage = "Habit name cannot exceed 100 characters")]
-    public string? Name { get; set; } = null!;
+    public string? Name { get; set; } //we dont need null! because its optional here, we already have string? 
 
     [StringLength(50, ErrorMessage = "Category cannot exceed 50 characters")]
     public string? Category { get; set; }

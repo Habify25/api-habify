@@ -12,5 +12,9 @@ namespace Habify.Api.Repositories.Interfaces
 
         // Day 4: Dashboard query
         Task<IEnumerable<Habit>> GetTodayHabitsAsync(string userId, DateOnly today);
+
+        //this makes sure that the habit being fetched belongs to the user
+        Task<Habit?> GetByIdForUserAsync(int id, string userId);
+
     }
 }
