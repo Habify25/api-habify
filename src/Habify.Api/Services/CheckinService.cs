@@ -1,6 +1,7 @@
 using Habify.Api.Dtos.DailyCheckins;
 using Habify.Api.Dtos.Habits;
 using Habify.Api.Models;
+using Habify.Api.Dtos.Groups;
 using Habify.Api.Repositories.Interfaces;
 using Habify.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
@@ -13,6 +14,7 @@ namespace Habify.Api.Services
         private readonly ICheckinRepository _checkinRepository;
         private readonly IHabitRepository _habitRepository;
         private readonly IWebHostEnvironment _env;
+        private readonly IUserGroupRepository _userGroupRepository; 
 
         // TEMP until auth
         private const string TempUserId = "TEMP_USER_ID";
@@ -20,11 +22,13 @@ namespace Habify.Api.Services
         public CheckinService(
             ICheckinRepository checkinRepository,
             IHabitRepository habitRepository,
-            IWebHostEnvironment env)
+            IWebHostEnvironment env,
+            IUserGroupRepository userGroupRepository)
         {
             _checkinRepository = checkinRepository;
             _habitRepository = habitRepository;
             _env = env;
+            _userGroupRepository = userGroupRepository;
         }
 
         // One check-in per habit per day (UPSERT)
@@ -270,6 +274,67 @@ namespace Habify.Api.Services
                 PhotoPath = c.PhotoPath,
                 CreatedAt = c.CreatedAt
             };
+        }
+
+        // ---------------- LEADERBOARD LOGIC ----------------
+
+        public async Task<IEnumerable<LeaderboardEntryDto>> GetWeeklyLeaderboardAsync(int groupId)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var startOfWeek = today.AddDays(-(int)today.DayOfWeek); // Monday start
+
+            return await BuildLeaderboardAsync(groupId, startOfWeek, today);
+        }
+
+        public async Task<IEnumerable<LeaderboardEntryDto>> GetMonthlyLeaderboardAsync(int groupId)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var startOfMonth = new DateOnly(today.Year, today.Month, 1);
+
+            return await BuildLeaderboardAsync(groupId, startOfMonth, today);
+        }
+
+        private async Task<IEnumerable<LeaderboardEntryDto>> BuildLeaderboardAsync(
+            int groupId,
+            DateOnly from,
+            DateOnly to)
+        {
+            // 1) Get all members of the group
+            var members = await _userGroupRepository.GetMembersForGroupAsync(groupId);
+
+            var leaderboard = new List<LeaderboardEntryDto>();
+
+            foreach (var member in members)
+            {
+                // 2) Get all habits for this user
+                var habits = await _habitRepository.GetByUserAsync(member.UserId);
+
+                int totalCheckins = 0;
+
+                foreach (var habit in habits)
+                {
+                    // 3) Get check-ins for this habit in the date range
+                    var checkins = await _checkinRepository.GetByHabitInRangeAsync(
+                        habit.HabitId,
+                        from,
+                        to
+                    );
+
+                    // 4) Count completed check-ins
+                    totalCheckins += checkins.Count(c => c.Completed);
+                }
+
+                leaderboard.Add(new LeaderboardEntryDto
+                {
+                    UserId = member.UserId,
+                    CheckinCount = totalCheckins
+                });
+            }
+
+            // 5) Sort descending by score
+            return leaderboard
+                .OrderByDescending(l => l.CheckinCount)
+                .ToList();
         }
     }
 }

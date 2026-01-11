@@ -35,7 +35,7 @@ builder.Services.AddDbContext<HabifyDbContext>(options =>
 builder.Services.AddScoped<IHabitRepository, HabitRepository>();
 builder.Services.AddScoped<ICheckinRepository, CheckinRepository>();
 builder.Services.AddScoped<IGroupRepository, GroupRepository>();
-//Dont't we need a UserRepository?
+builder.Services.AddScoped<IUserGroupRepository, UserGroupRepository>();
 
 // Services 
 builder.Services.AddScoped<IHabitService, HabitService>();
