@@ -30,7 +30,7 @@ namespace Habify.Api.Controllers
         }
 
         //should we add filtering here? or it isnts needed
-        //         // GET: api/v1/habits?active=true&search=water&category=fitness
+        //// GET: api/v1/habits?active=true&search=water&category=fitness
         // [HttpGet]
         // public async Task<ActionResult<IEnumerable<HabitResponseDto>>> GetHabits(
         //     [FromQuery] bool? active,

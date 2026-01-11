@@ -5,11 +5,13 @@ namespace Habify.Api.Repositories.Interfaces
 {
     public interface ICheckinRepository
     {
+        //Get
         Task<DailyCheckin?> GetByIdAsync(int id);
         Task<IEnumerable<DailyCheckin>> GetByHabitAsync(int habitId);
-        Task AddAsync(DailyCheckin checkin);
-
-        // Day 4: Stats query
-        Task<HabitStatsDto> GetHabitStatsAsync(int habitId);
+        Task<DailyCheckin?> GetByHabitAndDateAsync(int habitId, DateOnly date);
+        Task<IEnumerable<DailyCheckin>> GetByHabitInRangeAsync(int habitId, DateOnly from, DateOnly to);
+        Task AddAsync(DailyCheckin checkin);  //create
+        Task UpdateAsync(DailyCheckin checkin); //update
+        Task DeleteAsync(int checkinId); //detele
     }
 }
