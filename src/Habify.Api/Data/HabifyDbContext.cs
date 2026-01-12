@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Habify.Api.Models;
+using Habify.Api.Auth;
 
 namespace Habify.Api.Data
 {
-    public class HabifyDbContext : DbContext
+    public class HabifyDbContext : IdentityDbContext<ApplicationUser>
     {
         public HabifyDbContext(DbContextOptions<HabifyDbContext> options) : base(options) { }
 

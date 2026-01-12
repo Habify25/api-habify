@@ -6,6 +6,7 @@ using Habify.Api.Repositories.Interfaces;
 using Habify.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Hosting;
+using Habify.Api.Auth;
 
 namespace Habify.Api.Services
 {
@@ -14,43 +15,55 @@ namespace Habify.Api.Services
         private readonly ICheckinRepository _checkinRepository;
         private readonly IHabitRepository _habitRepository;
         private readonly IWebHostEnvironment _env;
-        private readonly IUserGroupRepository _userGroupRepository; 
-
-        // TEMP until auth
-        private const string TempUserId = "TEMP_USER_ID";
+        private readonly IUserGroupRepository _userGroupRepository;
+        private readonly UserContextService _userContext;
 
         public CheckinService(
             ICheckinRepository checkinRepository,
             IHabitRepository habitRepository,
             IWebHostEnvironment env,
-            IUserGroupRepository userGroupRepository)
+            IUserGroupRepository userGroupRepository,
+            UserContextService userContext)
         {
+            // Store dependencies for later use.
             _checkinRepository = checkinRepository;
             _habitRepository = habitRepository;
             _env = env;
             _userGroupRepository = userGroupRepository;
+            _userContext = userContext;
         }
 
-        // One check-in per habit per day (UPSERT)
+        // Creates or updates a check-in for the authenticated user.
+        // Only one check-in per habit per day is allowed.
         public async Task<DailyCheckinResponseDto?> UpsertAsync(int habitId, DailyCheckinCreateDto dto)
         {
-            // Ownership check
-            var habit = await _habitRepository.GetByIdForUserAsync(habitId, TempUserId);
-            if (habit == null) return null;
+            // Get the authenticated user's ID from the JWT.
+            var userId = _userContext.GetUserId();
 
-            // Find existing for this date
+            // Load the habit and verify it belongs to the current user.
+            // This prevents users from modifying someone else's habit.
+            var habit = await _habitRepository.GetByIdForUserAsync(habitId, userId);
+            if (habit == null)
+                return null;
+
+            // Check if a check-in already exists for this habit on the given date.
+            // This enforces the "one check-in per day" rule.
             var existing = await _checkinRepository.GetByHabitAndDateAsync(habitId, dto.Date);
 
             if (existing != null)
             {
+                // Update the existing check-in instead of creating a new one.
                 existing.Completed = dto.Completed;
                 existing.Notes = dto.Notes;
 
+                // Save changes to the database.
                 await _checkinRepository.UpdateAsync(existing);
+
+                // Convert to DTO and return.
                 return ToResponseDto(existing);
             }
 
-            //Create new
+            // If no check-in exists for this date, create a new one.
             var checkin = new DailyCheckin
             {
                 HabitId = habitId,
@@ -60,78 +73,121 @@ namespace Habify.Api.Services
                 CreatedAt = DateTime.UtcNow
             };
 
+            // Insert the new check-in into the database.
             await _checkinRepository.AddAsync(checkin);
+
+            // Return the newly created check-in.
             return ToResponseDto(checkin);
         }
 
-        // GET range (default last 30 days)
+        // Returns check-ins for a habit within a date range.
+        // Defaults to the last 30 days if no range is provided.
         public async Task<IEnumerable<DailyCheckinResponseDto>?> GetInRangeAsync(int habitId, DateOnly? from, DateOnly? to)
         {
-            // Ownership check
-            var habit = await _habitRepository.GetByIdForUserAsync(habitId, TempUserId);
-            if (habit == null) return null;
+            // Get the authenticated user's ID.
+            var userId = _userContext.GetUserId();
 
+            // Ensure the habit belongs to the current user.
+            var habit = await _habitRepository.GetByIdForUserAsync(habitId, userId);
+            if (habit == null)
+                return null;
+
+            // Determine the date range.
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var start = from ?? today.AddDays(-30); // default last 30 days 
+
+            // If "from" is null, default to 30 days ago.
+            var start = from ?? today.AddDays(-30);
+
+            // If "to" is null, default to today.
             var end = to ?? today;
 
+            // If the user accidentally swapped the dates, fix the order.
             if (start > end)
                 (start, end) = (end, start);
 
+            // Load all check-ins for this habit in the given range.
             var checkins = await _checkinRepository.GetByHabitInRangeAsync(habitId, start, end);
+
+            // Convert each check-in to a DTO.
             return checkins.Select(ToResponseDto);
         }
 
-        // PATCH update by checkinId
+        // Updates an existing check-in.
         public async Task<DailyCheckinResponseDto?> UpdateAsync(int habitId, int checkinId, DailyCheckinUpdateDto dto)
         {
-            // Ownership check
-            var habit = await _habitRepository.GetByIdForUserAsync(habitId, TempUserId);
-            if (habit == null) return null;
+            // Get the authenticated user's ID.
+            var userId = _userContext.GetUserId();
 
-            // Ensure checkin exists and belongs to this habit
+            // Ensure the habit belongs to the current user.
+            var habit = await _habitRepository.GetByIdForUserAsync(habitId, userId);
+            if (habit == null)
+                return null;
+
+            // Load the check-in by ID.
             var existing = await _checkinRepository.GetByIdAsync(checkinId);
-            if (existing == null || existing.HabitId != habitId) return null;
 
+            // Ensure the check-in exists AND belongs to this habit.
+            if (existing == null || existing.HabitId != habitId)
+                return null;
+
+            // Update the "Completed" field only if the user provided a value.
             if (dto.Completed.HasValue)
                 existing.Completed = dto.Completed.Value;
 
-            // allow empty string => clears notes
+            // Update notes. If the user sends an empty string, this clears the notes.
             if (dto.Notes != null)
                 existing.Notes = dto.Notes;
 
+            // Save changes.
             await _checkinRepository.UpdateAsync(existing);
+
+            // Return updated check-in.
             return ToResponseDto(existing);
         }
 
-        // DELETE checkin
+        // Deletes a check-in.
         public async Task<bool> DeleteAsync(int habitId, int checkinId)
         {
-            // Ownership check
-            var habit = await _habitRepository.GetByIdForUserAsync(habitId, TempUserId);
-            if (habit == null) return false;
+            // Get the authenticated user's ID.
+            var userId = _userContext.GetUserId();
 
+            // Ensure the habit belongs to the current user.
+            var habit = await _habitRepository.GetByIdForUserAsync(habitId, userId);
+            if (habit == null)
+                return false;
+
+            // Load the check-in.
             var existing = await _checkinRepository.GetByIdAsync(checkinId);
-            if (existing == null || existing.HabitId != habitId) return false;
 
-            // Optional: also delete photo file if exists
+            // Ensure the check-in exists AND belongs to this habit.
+            if (existing == null || existing.HabitId != habitId)
+                return false;
+
+            // If the check-in has a photo, delete it from disk.
             if (!string.IsNullOrWhiteSpace(existing.PhotoPath))
                 TryDeleteFileFromWebRoot(existing.PhotoPath);
 
+            // Delete the check-in from the database.
             await _checkinRepository.DeleteAsync(checkinId);
+
             return true;
         }
 
-        // Stats for a habit
+        // Returns streaks and completion statistics for a habit.
         public async Task<HabitStatsDto?> GetHabitStatsAsync(int habitId)
         {
-            // 1) Ownership check
-            var habit = await _habitRepository.GetByIdForUserAsync(habitId, TempUserId);
-            if (habit == null) return null;
+            // Get the authenticated user's ID.
+            var userId = _userContext.GetUserId();
 
-            // 2) Load all checkins for habit
+            // Ensure the habit belongs to the current user.
+            var habit = await _habitRepository.GetByIdForUserAsync(habitId, userId);
+            if (habit == null)
+                return null;
+
+            // Load all check-ins for this habit.
             var checkins = await _checkinRepository.GetByHabitAsync(habitId);
 
+            // Extract all dates where the habit was completed.
             var completedDates = checkins
                 .Where(c => c.Completed)
                 .Select(c => c.Date)
@@ -139,18 +195,21 @@ namespace Habify.Api.Services
                 .OrderBy(d => d)
                 .ToList();
 
+            // Total number of completed days.
             int totalCompleted = completedDates.Count;
 
+            // Count how many completions happened this month.
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             int completedThisMonth = completedDates.Count(d => d.Year == today.Year && d.Month == today.Month);
 
-            // 3) Longest streak (scan forward)
+            // Compute the longest streak.
             int longestStreak = 0;
             int streak = 0;
             DateOnly? prev = null;
 
             foreach (var d in completedDates)
             {
+                // If this is the first date OR it continues the streak.
                 if (prev == null || d == prev.Value.AddDays(1))
                     streak++;
                 else
@@ -160,12 +219,13 @@ namespace Habify.Api.Services
                 prev = d;
             }
 
-            // 4) Current streak (must end today)
-            // Use a HashSet for O(1) lookup
+            // Compute the current streak (must end today).
             var completedSet = completedDates.ToHashSet();
             int currentStreak = 0;
 
             var cursor = today;
+
+            // Walk backwards from today until a missing day breaks the streak.
             while (completedSet.Contains(cursor))
             {
                 currentStreak++;
@@ -181,106 +241,127 @@ namespace Habify.Api.Services
             };
         }
 
-        // PHOTO: upload/replace checkin photo
+        // Uploads or replaces a check-in photo.
         public async Task<DailyCheckinResponseDto?> UploadPhotoAsync(int habitId, int checkinId, IFormFile file)
         {
-            // 1) Ownership check (habit belongs to user)
-            var habit = await _habitRepository.GetByIdForUserAsync(habitId, TempUserId);
-            if (habit == null) return null;
+            // Get the authenticated user's ID.
+            var userId = _userContext.GetUserId();
 
-            // 2) Check checkin belongs to habit
+            // Ensure the habit belongs to the current user.
+            var habit = await _habitRepository.GetByIdForUserAsync(habitId, userId);
+            if (habit == null)
+                return null;
+
+            // Ensure the check-in exists and belongs to this habit.
             var checkin = await _checkinRepository.GetByIdAsync(checkinId);
-            if (checkin == null || checkin.HabitId != habitId) return null;
+            if (checkin == null || checkin.HabitId != habitId)
+                return null;
 
-            // 3) Validate file
-            if (file == null || file.Length == 0) return null;
+            // Validate file existence.
+            if (file == null || file.Length == 0)
+                return null;
 
-            // Basic file type allow-list 
-
+            // Allowed file extensions.
             var allowedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             { ".jpg", ".jpeg", ".png", ".webp" };
 
+            // Extract extension from filename.
             var ext = Path.GetExtension(file.FileName);
+
+            // Reject files without valid extensions.
             if (string.IsNullOrWhiteSpace(ext) || !allowedExtensions.Contains(ext))
                 return null;
 
-            // Optional max size (ex: 5MB)
+            // Enforce max file size (5MB).
             const long maxBytes = 5 * 1024 * 1024;
             if (file.Length > maxBytes)
                 return null;
 
-            // 4) Ensure /wwwroot/uploads exists
+            // Determine upload directory.
             var webRoot = _env.WebRootPath ?? "wwwroot";
             var uploadsDir = Path.Combine(webRoot, "uploads");
+
+            // Ensure the directory exists.
             Directory.CreateDirectory(uploadsDir);
 
-            // 5) Create safe unique filename
+            // Generate a unique filename to avoid collisions.
             var fileName = $"{Guid.NewGuid():N}{ext}";
             var physicalPath = Path.Combine(uploadsDir, fileName);
 
-            // 6) Save file to disk
+            // Save the file to disk.
             using (var stream = new FileStream(physicalPath, FileMode.Create))
             {
                 await file.CopyToAsync(stream);
             }
 
-            // 7) Delete old file if replacing
+            // If replacing an existing photo, delete the old file.
             if (!string.IsNullOrWhiteSpace(checkin.PhotoPath))
                 TryDeleteFileFromWebRoot(checkin.PhotoPath);
 
-            // 8) Save relative path in DB (this is what clients will use)
-            // Example: "/uploads/abc123.png"
+            // Store the relative path in the database.
             checkin.PhotoPath = $"/uploads/{fileName}";
 
+            // Save changes.
             await _checkinRepository.UpdateAsync(checkin);
 
             return ToResponseDto(checkin);
         }
 
-        // PHOTO: delete photo + clear PhotoPath
+        // Deletes a check-in photo.
         public async Task<DailyCheckinResponseDto?> DeletePhotoAsync(int habitId, int checkinId)
         {
-            // 1) Ownership check
-            var habit = await _habitRepository.GetByIdForUserAsync(habitId, TempUserId);
-            if (habit == null) return null;
+            // Get the authenticated user's ID.
+            var userId = _userContext.GetUserId();
 
-            // 2) Check checkin belongs to habit
+            // Ensure the habit belongs to the current user.
+            var habit = await _habitRepository.GetByIdForUserAsync(habitId, userId);
+            if (habit == null)
+                return null;
+
+            // Ensure the check-in exists and belongs to this habit.
             var checkin = await _checkinRepository.GetByIdAsync(checkinId);
-            if (checkin == null || checkin.HabitId != habitId) return null;
+            if (checkin == null || checkin.HabitId != habitId)
+                return null;
 
-            // 3) If no photo, just return current state (or you can return null)
+            // If no photo exists, simply return the current check-in.
             if (string.IsNullOrWhiteSpace(checkin.PhotoPath))
                 return ToResponseDto(checkin);
 
-            // 4) Delete file from disk (best-effort)
+            // Delete the file from disk.
             TryDeleteFileFromWebRoot(checkin.PhotoPath);
 
-            // 5) Clear DB field
+            // Clear the database field.
             checkin.PhotoPath = null;
+
+            // Save changes.
             await _checkinRepository.UpdateAsync(checkin);
 
             return ToResponseDto(checkin);
         }
 
-        // Helper: convert "/uploads/x.png" => "wwwroot/uploads/x.png" and delete
+        // Deletes a file from wwwroot if it exists.
         private void TryDeleteFileFromWebRoot(string photoPath)
         {
             try
             {
-                // normalize: "/uploads/abc.png" -> "uploads/abc.png"
+                // Convert "/uploads/x.png" into "uploads/x.png".
                 var trimmed = photoPath.TrimStart('/').Replace("/", Path.DirectorySeparatorChar.ToString());
+
+                // Determine the full physical path.
                 var webRoot = _env.WebRootPath ?? "wwwroot";
                 var fullPath = Path.Combine(webRoot, trimmed);
 
+                // Delete the file if it exists.
                 if (File.Exists(fullPath))
                     File.Delete(fullPath);
             }
             catch
             {
-                // best-effort delete: don't crash the API if file missing/locked
+                // Ignore errors — file deletion should not break the API.
             }
         }
 
+        // Converts a DailyCheckin entity into a DTO.
         private static DailyCheckinResponseDto ToResponseDto(DailyCheckin c)
         {
             return new DailyCheckinResponseDto
@@ -297,52 +378,61 @@ namespace Habify.Api.Services
 
         // ---------------- LEADERBOARD LOGIC ----------------
 
+        // Returns weekly leaderboard for a group.
         public async Task<IEnumerable<LeaderboardEntryDto>> GetWeeklyLeaderboardAsync(int groupId)
         {
+            // Determine the start of the week (Monday).
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var startOfWeek = today.AddDays(-(int)today.DayOfWeek); // Monday start
+            var startOfWeek = today.AddDays(-(int)today.DayOfWeek);
 
+            // Build leaderboard for the range.
             return await BuildLeaderboardAsync(groupId, startOfWeek, today);
         }
 
+        // Returns monthly leaderboard for a group.
         public async Task<IEnumerable<LeaderboardEntryDto>> GetMonthlyLeaderboardAsync(int groupId)
         {
+            // Determine the first day of the month.
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var startOfMonth = new DateOnly(today.Year, today.Month, 1);
 
+            // Build leaderboard for the range.
             return await BuildLeaderboardAsync(groupId, startOfMonth, today);
         }
 
+        // Builds leaderboard for a date range.
         private async Task<IEnumerable<LeaderboardEntryDto>> BuildLeaderboardAsync(
             int groupId,
             DateOnly from,
             DateOnly to)
         {
-            // 1) Get all members of the group
+            // Load all members of the group.
             var members = await _userGroupRepository.GetMembersForGroupAsync(groupId);
 
             var leaderboard = new List<LeaderboardEntryDto>();
 
+            // For each member, compute their total completed check-ins.
             foreach (var member in members)
             {
-                // 2) Get all habits for this user
+                // Load all habits owned by this user.
                 var habits = await _habitRepository.GetByUserAsync(member.UserId);
 
                 int totalCheckins = 0;
 
                 foreach (var habit in habits)
                 {
-                    // 3) Get check-ins for this habit in the date range
+                    // Load check-ins for this habit in the date range.
                     var checkins = await _checkinRepository.GetByHabitInRangeAsync(
                         habit.HabitId,
                         from,
                         to
                     );
 
-                    // 4) Count completed check-ins
+                    // Count completed check-ins.
                     totalCheckins += checkins.Count(c => c.Completed);
                 }
 
+                // Add entry to leaderboard.
                 leaderboard.Add(new LeaderboardEntryDto
                 {
                     UserId = member.UserId,
@@ -350,7 +440,7 @@ namespace Habify.Api.Services
                 });
             }
 
-            // 5) Sort descending by score
+            // Sort by score descending.
             return leaderboard
                 .OrderByDescending(l => l.CheckinCount)
                 .ToList();

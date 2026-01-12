@@ -1,30 +1,34 @@
 using Habify.Api.Dtos.Dashboards;
 using Habify.Api.Repositories.Interfaces;
 using Habify.Api.Services.Interfaces;
+using Habify.Api.Auth;
 
 namespace Habify.Api.Services
 {
     public class DashboardService : IDashboardService
     {
         private readonly IHabitRepository _habitRepository;
+        private readonly UserContextService _userContext;
 
-        // TEMP until auth
-        private const string TempUserId = "TEMP_USER_ID";
-
-        public DashboardService(IHabitRepository habitRepository)
+        public DashboardService(IHabitRepository habitRepository, UserContextService userContext)
         {
             _habitRepository = habitRepository;
+            _userContext = userContext;
         }
 
+        // Returns today's habits for the authenticated user,
+        // including whether each habit has been completed today.
         public async Task<TodayDashboardResponseDto> GetTodayAsync()
         {
+            var userId = _userContext.GetUserId();
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-            var habits = (await _habitRepository.GetTodayHabitsAsync(TempUserId, today)).ToList();
+            // Repository returns only today's check-ins for each habit.
+            var habits = (await _habitRepository.GetTodayHabitsAsync(userId, today)).ToList();
 
             var items = habits.Select(h =>
             {
-                var todayCheckin = h.DailyCheckins.FirstOrDefault(); // repo included only today's checkin
+                var todayCheckin = h.DailyCheckins.FirstOrDefault();
                 var completedToday = todayCheckin?.Completed == true;
 
                 return new TodayHabitItemDto
@@ -46,15 +50,18 @@ namespace Habify.Api.Services
             };
         }
 
+        // Returns a summary of the user's daily progress:
+        // total habits, completed habits, remaining habits, and completion percentage.
         public async Task<DashboardSummaryDto> GetSummaryAsync()
         {
+            var userId = _userContext.GetUserId();
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-            // Get all habits for the user
-            var habits = (await _habitRepository.GetByUserAsync(TempUserId)).ToList();
+            // All habits owned by the user.
+            var habits = (await _habitRepository.GetByUserAsync(userId)).ToList();
 
-            // Count today's completed habits
-            var todayHabits = (await _habitRepository.GetTodayHabitsAsync(TempUserId, today)).ToList();
+            // Habits with today's check-in data.
+            var todayHabits = (await _habitRepository.GetTodayHabitsAsync(userId, today)).ToList();
 
             var completedToday = todayHabits.Count(h =>
                 h.DailyCheckins.FirstOrDefault()?.Completed == true
@@ -63,7 +70,7 @@ namespace Habify.Api.Services
             var totalHabits = habits.Count;
             var remaining = totalHabits - completedToday;
 
-            // Avoid division by zero
+            // Avoid division by zero.
             var percentage = totalHabits == 0
                 ? 0
                 : (int)Math.Round((double)completedToday / totalHabits * 100);

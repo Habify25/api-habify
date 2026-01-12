@@ -3,6 +3,7 @@ using Habify.Api.Models;
 using Habify.Api.Repositories.Interfaces;
 using Habify.Api.Services.Interfaces;
 using System.Linq;
+using Habify.Api.Auth;
 
 namespace Habify.Api.Services
 {
@@ -10,21 +11,24 @@ namespace Habify.Api.Services
     public class HabitService : IHabitService
     {
         private readonly IHabitRepository _habitRepository;
+        private readonly UserContextService _userContext;
 
         // TEMP until auth
-        private const string TempUserId = "TEMP_USER_ID";
-        //var userId = _currentUserService.UserId;  --> later when we have auth, it will look somethng like this
+        // private const string TempUserId = "TEMP_USER_ID";
+        // var userId = _currentUserService.UserId;  --> later when we have auth, it will look somethng like this
 
         //DI of the repository
-        public HabitService(IHabitRepository habitRepository)
+        public HabitService(IHabitRepository habitRepository, UserContextService userContext)
         {
             _habitRepository = habitRepository;
+            _userContext = userContext;
         }
 
         public async Task<IEnumerable<HabitResponseDto>> GetAllAsync()
         {            
+            var userId = _userContext.GetUserId();
             // Example: filter to only active habits
-            var habits = await _habitRepository.GetByUserAsync(TempUserId);
+            var habits = await _habitRepository.GetByUserAsync(userId);
 
             return habits
                 .Where(h => h.IsActive)
@@ -33,8 +37,9 @@ namespace Habify.Api.Services
 
         public async Task<HabitResponseDto?> GetByIdAsync(int id)
         {
+            var userId = _userContext.GetUserId();
             //making sure the habit belongs to the user
-            var habit = await _habitRepository.GetByIdForUserAsync(id, TempUserId);
+            var habit = await _habitRepository.GetByIdForUserAsync(id, userId);
             return habit == null ? null : ToResponseDto(habit);
         }
         
@@ -43,7 +48,7 @@ namespace Habify.Api.Services
         {
             var habit = new Habit
             {
-                UserId = TempUserId, //temp until auth, later will be from current user service
+                UserId = _userContext.GetUserId(), //temp until auth, later will be from current user service
 
                 //this is where we create a habit from the dto
                 Name = dto.Name,
@@ -66,7 +71,8 @@ namespace Habify.Api.Services
         //we did patch like behavior here by checking each field
         public async Task<HabitResponseDto?> UpdateAsync(int id, HabitUpdateDto dto)
         {
-            var habit = await _habitRepository.GetByIdForUserAsync(id, TempUserId);
+            var userId = _userContext.GetUserId();
+            var habit = await _habitRepository.GetByIdForUserAsync(id, userId);
             if (habit == null) return null;
 
             // Only update provided fields
@@ -96,7 +102,8 @@ namespace Habify.Api.Services
 
         public async Task<bool> DeleteAsync(int id)
         {
-            var existing = await _habitRepository.GetByIdForUserAsync(id, TempUserId);
+            var userId = _userContext.GetUserId();
+            var existing = await _habitRepository.GetByIdForUserAsync(id, userId);
             if (existing == null) return false;
 
             await _habitRepository.DeleteAsync(id);
