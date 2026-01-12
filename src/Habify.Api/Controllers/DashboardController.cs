@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Habify.Api.Services.Interfaces;
 using Habify.Api.Dtos.Dashboards;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace Habify.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/v1/dashboard")]
     public class DashboardController : ControllerBase

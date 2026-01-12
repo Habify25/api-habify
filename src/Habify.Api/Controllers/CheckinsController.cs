@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Mvc;
 using Habify.Api.Services.Interfaces;
 using Habify.Api.Dtos.DailyCheckins;
 using Habify.Api.Dtos.Habits;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Habify.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/v1/habits/{habitId:int}/checkins")]
     public class CheckinsController : ControllerBase
@@ -41,6 +43,7 @@ namespace Habify.Api.Controllers
             [FromQuery] DateOnly? from,
             [FromQuery] DateOnly? to)
         {
+
             var result = await _checkinService.GetInRangeAsync(habitId, from, to);
 
             if (result == null)
@@ -99,6 +102,7 @@ namespace Habify.Api.Controllers
             int checkinId,
             [FromForm] CheckinPhotoUploadDto dto) //to solve swagger file upload problem
         {
+
             var result = await _checkinService.UploadPhotoAsync(habitId, checkinId, dto.File);
 
             if (result == null)

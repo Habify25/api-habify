@@ -90,5 +90,11 @@ namespace Habify.Api.Services
                 JoinedAt = m.JoinedAt
             });
         }
+
+       public async Task<int> CountMembersAsync(int groupId)
+        {
+            return await _userGroupRepository.CountMembersAsync(groupId);
+        }
+
     }
 }

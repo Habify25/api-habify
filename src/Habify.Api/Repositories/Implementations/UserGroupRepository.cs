@@ -62,5 +62,12 @@ namespace Habify.Api.Repositories.Implementations
                 .Where(ug => ug.GroupId == groupId)
                 .ToListAsync();
         }
+
+        public async Task<int> CountMembersAsync(int groupId)
+        {
+            return await _context.UserGroups
+                .Where(ug => ug.GroupId == groupId)
+                .CountAsync();
+        }
     }
 }

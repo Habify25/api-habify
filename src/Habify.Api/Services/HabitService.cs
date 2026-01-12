@@ -7,7 +7,7 @@ using Habify.Api.Auth;
 
 namespace Habify.Api.Services
 {
-    //this is we=here we define the business logic for habits, what can be done with them
+    //this is where we define the business logic for habits, what can be done with them
     public class HabitService : IHabitService
     {
         private readonly IHabitRepository _habitRepository;

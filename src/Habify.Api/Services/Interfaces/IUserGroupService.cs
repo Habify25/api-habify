@@ -9,5 +9,9 @@ namespace Habify.Api.Services.Interfaces
         Task<bool> IsMemberAsync(int groupId);
         Task<IEnumerable<GroupResponseDto>> GetGroupsForUserAsync();
         Task<IEnumerable<GroupMemberDto>> GetMembersForGroupAsync(int groupId);
+
+        //for admin controller
+        Task<int> CountMembersAsync(int groupId);
+
     }
 }

@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Habify.Api.Dtos.Groups;
 using Habify.Api.Dtos.UserGroups;
-using Habify.Api.Services.Interfaces;
+using Habify.Api.Services.Interfaces; 
+using Microsoft.AspNetCore.Authorization;
 
 namespace Habify.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/v1/groups")]
     public class GroupsController : ControllerBase
@@ -27,15 +29,16 @@ namespace Habify.Api.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateGroup([FromBody] GroupCreateDto dto)
         {
+            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
             var group = await _groupService.CreateGroupAsync(dto);
-            return Ok(group);
+            return Ok(group); 
         }
 
         // GET /api/v1/groups
         [HttpGet]
         public async Task<IActionResult> GetUserGroups()
         {
-            // NEW: No userId parameter needed anymore.
             var groups = await _userGroupService.GetGroupsForUserAsync();
             return Ok(groups);
         }
@@ -44,6 +47,8 @@ namespace Habify.Api.Controllers
         [HttpPost("join")]
         public async Task<IActionResult> JoinGroup([FromBody] UserGroupJoinDto dto)
         {
+            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
             // Find group by invite code
             var group = await _groupService.GetByInviteCodeAsync(dto.InviteCode);
             if (group == null)
@@ -57,8 +62,18 @@ namespace Habify.Api.Controllers
             return Ok("User added to group");
         }
 
+        // Optional (recommended): POST /api/v1/groups/{groupId}/leave
+        // Add this if your IUserGroupService supports it.
+       [HttpPost("{groupId:int}/leave")]
+        public async Task<IActionResult> LeaveGroup(int groupId)
+        {
+            await _userGroupService.LeaveGroupAsync(groupId);
+            return NoContent(); // 204
+        }
+    
+
         // GET /api/v1/groups/{groupId}
-        [HttpGet("{groupId}")]
+        [HttpGet("{groupId:int}")]
         public async Task<IActionResult> GetGroupDetails(int groupId)
         {
             var group = await _groupService.GetByIdAsync(groupId);
@@ -69,7 +84,7 @@ namespace Habify.Api.Controllers
         }
 
         // GET /api/v1/groups/{groupId}/leaderboard/weekly
-        [HttpGet("{groupId}/leaderboard/weekly")]
+        [HttpGet("{groupId:int}/leaderboard/weekly")]
         public async Task<IActionResult> GetWeeklyLeaderboard(int groupId)
         {
             var leaderboard = await _checkinService.GetWeeklyLeaderboardAsync(groupId);
@@ -77,7 +92,7 @@ namespace Habify.Api.Controllers
         }
 
         // GET /api/v1/groups/{groupId}/leaderboard/monthly
-        [HttpGet("{groupId}/leaderboard/monthly")]
+        [HttpGet("{groupId:int}/leaderboard/monthly")]
         public async Task<IActionResult> GetMonthlyLeaderboard(int groupId)
         {
             var leaderboard = await _checkinService.GetMonthlyLeaderboardAsync(groupId);

@@ -10,16 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Habify.Api.Services
 {
-    /// <summary>
-    /// Handles all authentication logic:
-    /// - User registration
-    /// - User login
-    /// - Password hashing (via Identity)
-    /// - Role assignment
-    /// - JWT token generation
-    /// 
-    /// Controllers stay thin and only call this service.
-    /// </summary>
+    
     public class AuthService : IAuthService
     {
         private readonly UserManager<ApplicationUser> _userManager;
