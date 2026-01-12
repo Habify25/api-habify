@@ -51,10 +51,13 @@ namespace Habify.Api.Repositories.Implementations
             }
         }
 
+
+        //this is going to get today's habits for a user, used in the dashboard     
         public async Task<IEnumerable<Habit>> GetTodayHabitsAsync(string userId, DateOnly today)
         {
             return await _context.Habits
                 .Where(h => h.UserId == userId && h.IsActive)
+                .OrderBy(h => h.CreatedAt)
                 .Include(h => h.DailyCheckins.Where(dc => dc.Date == today))
                 .ToListAsync();
         }

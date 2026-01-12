@@ -90,21 +90,21 @@ namespace Habify.Api.Controllers
 
 
 
-        //POST /api/habits/{habitId}/checkins/{checkinId}/photo 
-        // multipart/form-data: file=<image>
+        // POST /api/v1/habits/{habitId}/checkins/{checkinId}/photo
+        // multipart/form-data: File=<image>
         [HttpPost("{checkinId:int}/photo")]
         [Consumes("multipart/form-data")]
         public async Task<ActionResult<DailyCheckinResponseDto>> UploadPhoto(
             int habitId,
             int checkinId,
-            [FromForm] IFormFile file)
+            [FromForm] CheckinPhotoUploadDto dto) //to solve swagger file upload problem
         {
-            var result = await _checkinService.UploadPhotoAsync(habitId, checkinId, file);
+            var result = await _checkinService.UploadPhotoAsync(habitId, checkinId, dto.File);
 
             if (result == null)
-                return NotFound(); // or BadRequest() depending on how you want to handle invalid file
+                return NotFound(); // (you can switch to BadRequest for invalid file)
 
-            return Ok(result); // returns updated checkin with PhotoPath filled
+            return Ok(result);
         }
 
         //DELETE /api/habits/{habitId}/checkins/{checkinId}/photo
@@ -120,5 +120,6 @@ namespace Habify.Api.Controllers
 
             return Ok(result); // returns updated checkin with PhotoPath = null
         }
+
     }
 }

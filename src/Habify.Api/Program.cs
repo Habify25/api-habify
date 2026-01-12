@@ -42,7 +42,7 @@ builder.Services.AddScoped<IHabitService, HabitService>();
 builder.Services.AddScoped<ICheckinService, CheckinService>();
 builder.Services.AddScoped<IGroupService, GroupService>();
 builder.Services.AddScoped<IUserGroupService, UserGroupService>(); //this will be needed later when we have auth 
-
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 
 
 var app = builder.Build();

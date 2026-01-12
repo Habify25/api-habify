@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Habify.Api.Dtos.Habits;
-using Habify.Api.Services.Interfaces; //this will change based on the layers we decide to use
+using Habify.Api.Services.Interfaces;
 
 
 namespace Habify.Api.Controllers
@@ -13,13 +13,15 @@ namespace Habify.Api.Controllers
     //with versioning, you can make changes to your api in the future without breaking existing clients
     public class HabitsController : ControllerBase
     {
-        private readonly IHabitService _habitService; //this might be repository, we will see if we want to use service layer
-
+        private readonly IHabitService _habitService; 
+        private readonly ICheckinService _checkinService;
         // Constructor: DI injects HabitService
-        public HabitsController(IHabitService habitService)
+        public HabitsController(IHabitService habitService, ICheckinService checkinService)
         {
             _habitService = habitService;
+            _checkinService = checkinService;
         }
+
 
         // GET: api/v1/habits
         [HttpGet]
@@ -120,6 +122,16 @@ namespace Habify.Api.Controllers
                 return NotFound(); // 404
 
             return NoContent(); // 204
+        }
+
+
+        //GET /api/v1/habits/{id}/stats
+        [HttpGet("{id:int}/stats")]
+        public async Task<ActionResult<HabitStatsDto>> GetStats(int id)
+        {
+            var stats = await _checkinService.GetHabitStatsAsync(id);
+            if (stats == null) return NotFound();
+            return Ok(stats);
         }
     }
 }
