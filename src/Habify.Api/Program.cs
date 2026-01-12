@@ -4,7 +4,9 @@ using Habify.Api.Repositories.Interfaces;
 using Habify.Api.Repositories.Implementations;
 using Habify.Api.Services.Interfaces;
 using Habify.Api.Services;
-
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +16,7 @@ builder.Services.AddControllers();
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
 
 // PostgreSQL DbContext, and register the DbContext
 builder.Services.AddDbContext<HabifyDbContext>(options =>
@@ -44,6 +47,35 @@ builder.Services.AddScoped<IGroupService, GroupService>();
 builder.Services.AddScoped<IUserGroupService, UserGroupService>(); //this will be needed later when we have auth 
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IUserStatsService, UserStatsService>();
+// Auth Service
+//builder.Services.AddScoped<IAuthService, AuthService>();
+
+
+//what this does is to read the JWT settings from appsettings.json and configure the authentication middleware to use JWT Bearer tokens
+var jwtSection = builder.Configuration.GetSection("Jwt");
+var jwtKey = jwtSection["Key"]!;     //The ! means “I’m sure it exists” (if missing, you’ll get a runtime error)
+var jwtIssuer = jwtSection["Issuer"]!;
+var jwtAudience = jwtSection["Audience"]!;
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+
+builder.Services.AddAuthorization();
+
 
 
 var app = builder.Build();
@@ -66,11 +98,13 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 // Auth comes later (JWT), but keep this here
+app.UseAuthentication();
 app.UseAuthorization();
+
 
 app.MapControllers();
 
-// Simple health endpoint, useful for testing if the API is running
+// Simple health endpoint, useful for testing if the API is running, before we have more controllers
 // app.MapGet("/health", () => Results.Ok("Habify API is running"));
 
 app.Run();
