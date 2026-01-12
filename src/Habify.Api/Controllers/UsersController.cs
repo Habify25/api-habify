@@ -1,9 +1,12 @@
 using Habify.Api.Dtos.Stats;
 using Habify.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace Habify.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/v1/users")]
     public class UsersController : ControllerBase

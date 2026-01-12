@@ -3,10 +3,12 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Habify.Api.Dtos.Habits;
 using Habify.Api.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 
 
 namespace Habify.Api.Controllers
 {
+    [Authorize]     //this attribute ensures that all endpoints in this controller require authentication
     [ApiController]
     [Route("api/v1/habits")] 
     //its important to version your api, so v1 stands for version 1
@@ -22,27 +24,14 @@ namespace Habify.Api.Controllers
             _checkinService = checkinService;
         }
 
-
         // GET: api/v1/habits
         [HttpGet]
         public async Task<ActionResult<IEnumerable<HabitResponseDto>>> GetHabits()
         {
-            var habits = await _habitService.GetAllAsync(); //this might change based on the layers
-            return Ok(habits); // 200 OK
+            var habits = await _habitService.GetAllAsync();  
+            return Ok(habits);
         }
 
-        //should we add filtering here? or it isnts needed
-        //// GET: api/v1/habits?active=true&search=water&category=fitness
-        // [HttpGet]
-        // public async Task<ActionResult<IEnumerable<HabitResponseDto>>> GetHabits(
-        //     [FromQuery] bool? active,
-        //     [FromQuery] string? search,
-        //     [FromQuery] string? category
-        // )
-        // {
-        //     var habits = await _habitService.GetAllAsync(active, search, category);
-        //     return Ok(habits);
-        // }
 
         // GET: api/v1/habits/{id}
         //ex. api/v1/habits/123
@@ -63,6 +52,8 @@ namespace Habify.Api.Controllers
         public async Task<ActionResult<HabitResponseDto>> CreateHabit(
             [FromBody] HabitCreateDto dto)
         {
+            if (!ModelState.IsValid) return ValidationProblem(ModelState);
+
             var created = await _habitService.CreateAsync(dto);
 
             // 201 Created + Location header
@@ -81,6 +72,7 @@ namespace Habify.Api.Controllers
             int id,
             [FromBody] HabitUpdateDto dto)
         {
+            if (!ModelState.IsValid) return ValidationProblem(ModelState);
             var updated = await _habitService.UpdateAsync(id, dto);
 
             if (updated == null)
@@ -92,7 +84,7 @@ namespace Habify.Api.Controllers
         // PATCH: api/v1/habits/{id}/pause
         [HttpPatch("{id:int}/pause")]
         public async Task<ActionResult<HabitResponseDto>> PauseHabit(int id)
-        {
+        {            
             var dto = new HabitUpdateDto { IsActive = false };
             var updated = await _habitService.UpdateAsync(id, dto);
             if (updated == null) 

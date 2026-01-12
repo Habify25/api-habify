@@ -10,5 +10,8 @@ namespace Habify.Api.Repositories.Interfaces
 
         Task<IEnumerable<Group>> GetGroupsForUserAsync(string userId);
         Task<IEnumerable<UserGroup>> GetMembersForGroupAsync(int groupId);
+
+        Task<int> CountMembersAsync(int groupId);
+
     }
 }
