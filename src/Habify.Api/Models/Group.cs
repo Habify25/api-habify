@@ -8,6 +8,9 @@ public class Group
     public int GroupId { get; set; } // Primary key
 
     [Required]
+    public string CreatedByUserId { get; set; } = null!; // Creator's user ID
+
+    [Required]
     [MaxLength(100)]
     public string Name { get; set; } = null!; // Group name
    

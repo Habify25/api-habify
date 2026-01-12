@@ -35,8 +35,8 @@ namespace Habify.Api.Controllers
         [HttpGet]
         public async Task<IActionResult> GetUserGroups()
         {
-            var userId = User.Identity?.Name ?? "TEMP_USER_ID";
-            var groups = await _userGroupService.GetGroupsForUserAsync(userId);
+            // NEW: No userId parameter needed anymore.
+            var groups = await _userGroupService.GetGroupsForUserAsync();
             return Ok(groups);
         }
 
@@ -44,11 +44,13 @@ namespace Habify.Api.Controllers
         [HttpPost("join")]
         public async Task<IActionResult> JoinGroup([FromBody] UserGroupJoinDto dto)
         {
+            // Find group by invite code
             var group = await _groupService.GetByInviteCodeAsync(dto.InviteCode);
             if (group == null)
                 return NotFound("Invalid invite code");
 
-            var success = await _userGroupService.JoinGroupAsync(dto.UserId, group.GroupId);
+            // NEW: JoinGroupAsync now only takes groupId
+            var success = await _userGroupService.JoinGroupAsync(group.GroupId);
             if (!success)
                 return BadRequest("Could not join group");
 

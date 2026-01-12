@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Habify.Api.Data;
+using Habify.Api.Auth;
 using Habify.Api.Repositories.Interfaces;
 using Habify.Api.Repositories.Implementations;
 using Habify.Api.Services.Interfaces;
 using Habify.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
@@ -23,6 +25,11 @@ builder.Services.AddDbContext<HabifyDbContext>(options =>
 //telling it to use PostgreSQL and the connection string from appsettings.json
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
 );
+
+// Identity (User + Roles)
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
+    .AddEntityFrameworkStores<HabifyDbContext>()
+    .AddDefaultTokenProviders();
 
 // CORS (useful for bonus frontend later), if we want to all api from frontend
 // builder.Services.AddCors(options =>
@@ -48,8 +55,13 @@ builder.Services.AddScoped<IUserGroupService, UserGroupService>(); //this will b
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IUserStatsService, UserStatsService>();
 // Auth Service
-//builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
+// needed for reading JWT user
+builder.Services.AddHttpContextAccessor();
+
+// User Context Service
+builder.Services.AddScoped<UserContextService>();
 
 //what this does is to read the JWT settings from appsettings.json and configure the authentication middleware to use JWT Bearer tokens
 var jwtSection = builder.Configuration.GetSection("Jwt");
@@ -79,6 +91,12 @@ builder.Services.AddAuthorization();
 
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+    await RoleSeeder.SeedRolesAsync(roleManager);
+}
 
 // Middleware
 // /ASP.NET Core uses wwwroot as the public static files folder. Anything inside it can be accessed via HTTP
