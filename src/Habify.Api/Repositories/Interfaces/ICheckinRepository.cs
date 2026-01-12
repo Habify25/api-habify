@@ -13,5 +13,6 @@ namespace Habify.Api.Repositories.Interfaces
         Task AddAsync(DailyCheckin checkin);  //create
         Task UpdateAsync(DailyCheckin checkin); //update
         Task DeleteAsync(int checkinId); //detele
+        Task<int> CountCompletedForUserAsync(string userId, DateOnly from, DateOnly to); //for stats
     }
 }

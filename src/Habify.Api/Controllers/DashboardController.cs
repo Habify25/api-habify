@@ -22,5 +22,13 @@ namespace Habify.Api.Controllers
             var result = await _dashboardService.GetTodayAsync();
             return Ok(result);
         }
+
+        // GET /api/v1/dashboard/summary
+        [HttpGet("summary")]
+        public async Task<ActionResult<DashboardSummaryDto>> GetSummary()
+        {
+            var result = await _dashboardService.GetSummaryAsync();
+            return Ok(result);
+        }
     }
 }

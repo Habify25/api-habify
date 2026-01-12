@@ -118,6 +118,14 @@ namespace Habify.Api.Repositories.Implementations
             _context.DailyCheckins.Remove(existing);
             await _context.SaveChangesAsync();
         }
-        
+
+        public async Task<int> CountCompletedForUserAsync(string userId, DateOnly from, DateOnly to)
+        {
+            return await _context.DailyCheckins
+                .Where(c => c.Completed)
+                .Where(c => c.Date >= from && c.Date <= to)
+                .Where(c => c.Habit.UserId == userId) // join through navigation property
+                .CountAsync();
+        }
     }
 }
