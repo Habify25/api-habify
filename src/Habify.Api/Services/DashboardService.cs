@@ -45,5 +45,36 @@ namespace Habify.Api.Services
                 Habits = items
             };
         }
+
+        public async Task<DashboardSummaryDto> GetSummaryAsync()
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+            // Get all habits for the user
+            var habits = (await _habitRepository.GetByUserAsync(TempUserId)).ToList();
+
+            // Count today's completed habits
+            var todayHabits = (await _habitRepository.GetTodayHabitsAsync(TempUserId, today)).ToList();
+
+            var completedToday = todayHabits.Count(h =>
+                h.DailyCheckins.FirstOrDefault()?.Completed == true
+            );
+
+            var totalHabits = habits.Count;
+            var remaining = totalHabits - completedToday;
+
+            // Avoid division by zero
+            var percentage = totalHabits == 0
+                ? 0
+                : (int)Math.Round((double)completedToday / totalHabits * 100);
+
+            return new DashboardSummaryDto
+            {
+                TotalHabits = totalHabits,
+                CompletedToday = completedToday,
+                RemainingHabits = remaining,
+                CompletionPercentage = percentage
+            };
+        }
     }
 }

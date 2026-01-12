@@ -35,7 +35,7 @@ builder.Services.AddDbContext<HabifyDbContext>(options =>
 builder.Services.AddScoped<IHabitRepository, HabitRepository>();
 builder.Services.AddScoped<ICheckinRepository, CheckinRepository>();
 builder.Services.AddScoped<IGroupRepository, GroupRepository>();
-//Dont't we need a UserRepository?
+builder.Services.AddScoped<IUserGroupRepository, UserGroupRepository>();
 
 // Services 
 builder.Services.AddScoped<IHabitService, HabitService>();
@@ -43,6 +43,7 @@ builder.Services.AddScoped<ICheckinService, CheckinService>();
 builder.Services.AddScoped<IGroupService, GroupService>();
 builder.Services.AddScoped<IUserGroupService, UserGroupService>(); //this will be needed later when we have auth 
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IUserStatsService, UserStatsService>();
 
 
 var app = builder.Build();

@@ -1,8 +1,10 @@
 //this is the interface for the CheckinService
 using Habify.Api.Dtos.DailyCheckins;
 using Habify.Api.Dtos.Habits;
-namespace Habify.Api.Services.Interfaces;
+using Habify.Api.Dtos.Groups;
 using Microsoft.AspNetCore.Http; // for IFormFile
+
+namespace Habify.Api.Services.Interfaces;
 
 public interface ICheckinService
 {
@@ -23,5 +25,7 @@ public interface ICheckinService
     Task<DailyCheckinResponseDto?> UploadPhotoAsync(int habitId, int checkinId, IFormFile file);
     Task<DailyCheckinResponseDto?> DeletePhotoAsync(int habitId, int checkinId);
 
-
+    //Leaderboard queries, new
+    Task<IEnumerable<LeaderboardEntryDto>> GetWeeklyLeaderboardAsync(int groupId);
+    Task<IEnumerable<LeaderboardEntryDto>> GetMonthlyLeaderboardAsync(int groupId);
 }
