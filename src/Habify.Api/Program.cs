@@ -10,14 +10,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Services
 builder.Services.AddControllers();
-
-// Swagger
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 
 
 // PostgreSQL DbContext, and register the DbContext
@@ -105,11 +102,12 @@ var uploadsPath = Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "upload
 //Creates the folder if it doesn’t exist
 Directory.CreateDirectory(uploadsPath);
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+//Removed swagger because the openApi made building errors --> couldn't fix
+// if (app.Environment.IsDevelopment())
+// {
+//     app.UseSwagger();
+//     app.UseSwaggerUI();
+// }
 
 // Serve files from wwwroot (so /uploads/... is accessible)
 app.UseHttpsRedirection();

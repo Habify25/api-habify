@@ -2,34 +2,47 @@ using Habify.Api.Dtos.Auth;
 using Habify.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Habify.Api.Controllers;
 
+namespace Habify.Api.Controllers
+{
 [ApiController]
-[Route("api/v1/auth")]
+[Route("api/auth")]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
 
-    public AuthController(IAuthService authService)
+    public AuthController(
+        IAuthService authService)
     {
         _authService = authService;
     }
 
     [HttpPost("register")]
-    public async Task<ActionResult<AuthResponseDto>> Register([FromBody] RegisterRequestDto dto)
+    public async Task<IActionResult> Register(RegisterRequestDto dto)
     {
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
-
-        var result = await _authService.RegisterAsync(dto);
-        return Ok(result);
+        try
+        {
+            var result = await _authService.RegisterAsync(dto);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<AuthResponseDto>> Login([FromBody] LoginRequestDto dto)
+    public async Task<IActionResult> Login(LoginRequestDto dto)
     {
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
-
-        var result = await _authService.LoginAsync(dto);
-        return Ok(result);
+        try
+        {
+            var result = await _authService.LoginAsync(dto);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return Unauthorized(new { error = ex.Message });
+        }
     }
+}
 }
