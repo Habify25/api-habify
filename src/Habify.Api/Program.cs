@@ -53,6 +53,7 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IUserStatsService, UserStatsService>();
 // Auth Service
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
 
 // needed for reading JWT user
 builder.Services.AddHttpContextAccessor();
@@ -110,7 +111,7 @@ Directory.CreateDirectory(uploadsPath);
 // }
 
 // Serve files from wwwroot (so /uploads/... is accessible)
-app.UseHttpsRedirection();
+//app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 // Auth comes later (JWT), but keep this here
