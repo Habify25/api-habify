@@ -45,7 +45,7 @@ namespace Habify.Api.Controllers
 
         // POST /api/v1/groups/join
         [HttpPost("join")]
-        public async Task<IActionResult> JoinGroup([FromBody] UserGroupJoinDto dto)
+        public async Task<IActionResult> JoinGroup([FromBody] JoinGroupRequestDto dto)
         {
             if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
@@ -54,7 +54,7 @@ namespace Habify.Api.Controllers
             if (group == null)
                 return NotFound("Invalid invite code");
 
-            // NEW: JoinGroupAsync now only takes groupId
+            // Join authenticated user (UserId comes from JWT via UserContextService)
             var success = await _userGroupService.JoinGroupAsync(group.GroupId);
             if (!success)
                 return BadRequest("Could not join group");

@@ -10,10 +10,15 @@ namespace Habify.Api.Services
     {
         private readonly IGroupRepository _groupRepository;
         private readonly UserContextService _userContext;
+        private readonly IUserGroupRepository _userGroupRepository;
 
-        public GroupService(IGroupRepository groupRepository, UserContextService userContext)
+        public GroupService(
+            IGroupRepository groupRepository,
+            IUserGroupRepository userGroupRepository,
+            UserContextService userContext)
         {
             _groupRepository = groupRepository;
+            _userGroupRepository = userGroupRepository;
             _userContext = userContext;
         }
 
@@ -32,6 +37,7 @@ namespace Habify.Api.Services
             };
 
             await _groupRepository.AddAsync(group);
+            await _userGroupRepository.AddUserAsync(userId, group.GroupId);
 
             return new GroupResponseDto
             {
